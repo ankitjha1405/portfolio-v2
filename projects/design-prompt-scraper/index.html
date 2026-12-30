@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Prompt Scraper - Ankit Jha</title>
+<meta name="description" content="Case deck: one scraper that pulls 3,379 web-design prompts and templates from 7 libraries into one searchable sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* brand: from assets/css (green #2ECC71, blue #4A55E0, yellow #E8E258, Archivo + Montserrat) */
+  :root { --brand:#2ECC71; --brand-dark:#0E7C3F; --blue:#4A55E0; --yellow:#E8E258; --ink:#121212; --muted:#5b5b5b; --line:#e0e0e0; --soft:#f6f7f5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-snap-type:y mandatory; }
+  body { font-family:Montserrat, system-ui, sans-serif; color:var(--ink); background:#e9ebe8; }
+  .slide { width:min(100vw, 177.78vh); aspect-ratio:16/9; margin:0 auto 2vh; background:#fff; position:relative; overflow:hidden;
+           scroll-snap-align:center; display:grid; padding:5.5% 6%; container-type:inline-size; }
+  .slide:first-child { margin-top:2vh; }
+  h1, h2 { font-family:Archivo, sans-serif; font-stretch:112%; font-weight:800; letter-spacing:-0.02em; line-height:1.02; }
+  h1 { font-size:6.4cqw; }
+  h2 { font-size:4cqw; }
+  p, li { font-size:1.7cqw; line-height:1.5; }
+  .eyebrow { font-weight:700; font-size:1.2cqw; letter-spacing:.14em; text-transform:uppercase; color:var(--brand-dark); display:flex; align-items:center; gap:.6em; margin-bottom:1.6cqw; }
+  .eyebrow::before { content:""; width:.7em; height:.7em; border-radius:50%; background:var(--brand); }
+  .num { position:absolute; right:3%; bottom:4%; font-size:1.1cqw; color:var(--muted); font-weight:600; }
+  .mark { background:linear-gradient(transparent 62%, var(--yellow) 62%); }
+  .art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .two { grid-template-columns:1fr 1fr; gap:5%; align-items:center; }
+  .muted { color:var(--muted); }
+  /* cover: art fills, type sits on its quiet left wall */
+  .cover { padding:0; }
+  .cover .txt { position:absolute; left:6%; top:12%; width:40%; }
+  .cover .txt p { margin-top:2cqw; }
+  .problem { padding-top:3.2%; }
+  .problem .txt { position:relative; z-index:1; width:88%; }
+  .problem h2 { font-size:3.3cqw; }
+  .problem .txt p { margin-top:.6cqw; font-size:1.45cqw; }
+  .flow { display:grid; grid-template-columns:repeat(4, 1fr); gap:2.4%; align-items:stretch; margin-top:3cqw; }
+  .step { border:2px solid var(--ink); border-radius:1.2cqw; padding:2cqw; position:relative; box-shadow:.5cqw .6cqw 0 rgba(0,0,0,.13); }
+  .step b { font-family:Archivo, sans-serif; font-size:2cqw; display:block; margin-bottom:.8cqw; }
+  .step p { font-size:1.35cqw; }
+  .step:not(:last-child)::after { content:"→"; position:absolute; right:-2.1cqw; top:40%; font-size:2.2cqw; color:var(--brand-dark); font-weight:800; }
+  .step:nth-child(2) { background:#eafaf1; } .step:nth-child(4) { background:#fbfad8; }
+  .bars { display:grid; gap:1cqw; margin-top:2.5cqw; }
+  .bar { display:grid; grid-template-columns:33% 1fr 9%; align-items:center; gap:2%; font-size:1.45cqw; font-weight:600; }
+  .bar i { display:block; height:2.3cqw; background:var(--brand); border-radius:0 .5cqw .5cqw 0; }
+  .bar span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .src { font-size:1.05cqw; color:var(--muted); margin-top:1.6cqw; }
+  ul.clean { list-style:none; display:grid; gap:1.4cqw; margin-top:2cqw; }
+  ul.clean li { padding-left:2.4cqw; position:relative; }
+  ul.clean li::before { content:""; position:absolute; left:0; top:.55em; width:1cqw; height:1cqw; background:var(--brand); border-radius:50%; }
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:3%; margin-top:3cqw; }
+  .stat { border-top:.35cqw solid var(--brand); padding-top:1.2cqw; }
+  .stat b { font-family:Archivo, sans-serif; font-size:5cqw; display:block; letter-spacing:-.02em; }
+  .result .txt { position:absolute; right:4%; top:12%; width:31%; }
+  .result .txt p { margin-top:1.4cqw; }
+  .chips { display:flex; flex-wrap:wrap; gap:1cqw; margin-top:2cqw; }
+  .chip { border:2px solid var(--ink); border-radius:99px; padding:.6cqw 1.6cqw; font-size:1.4cqw; font-weight:600; }
+  .chip.next { border-style:dashed; color:var(--blue); border-color:var(--blue); }
+  .pdf { position:fixed; right:16px; bottom:16px; background:var(--ink); color:#fff; font-weight:700; font-size:14px; padding:10px 16px; border-radius:99px; text-decoration:none; }
+  .pdf:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  @media print {
+    @page { size:1600px 900px; margin:0; }
+    html, body { background:#fff; }
+    .slide, .slide:first-child { width:1600px; height:900px; margin:0; break-after:page; }
+    .pdf { display:none; }
+    .slide:last-of-type { break-after:auto; }
+  }
+</style>
+</head>
+<body>
+
+<section class="slide cover" aria-label="Cover">
+  <img class="art" src="cover.jpg" alt="Painted illustration: a clerk calmly sorts a stream of pages from a wall chute into a tall cabinet of pigeonholes, dropping duplicates into a bin.">
+  <div class="txt">
+    <p class="eyebrow">Self-initiated build · Ankit Jha</p>
+    <h1>Design Prompt Scraper</h1>
+    <p>Seven prompt and template libraries, <span class="mark">sorted into one sheet.</span></p>
+  </div>
+</section>
+
+<section class="slide problem" aria-label="Problem">
+  <img class="art" src="problem.jpg" alt="Painted illustration: a woman walks a row of seven market stalls with one small basket, still nearly empty.">
+  <div class="txt">
+    <p class="eyebrow">The problem</p>
+    <h2>Good website prompts live in seven different shops.</h2>
+    <p>Each library has its own layout, filters and paywall. Comparing or reusing anything meant opening hundreds of pages, one at a time.</p>
+  </div>
+  <span class="num">02</span>
+</section>
+
+<section class="slide" aria-label="Goal" style="align-content:center">
+  <div style="width:70%">
+    <p class="eyebrow">The goal</p>
+    <h2>One sheet I can search, filter and reuse.</h2>
+    <p class="muted" style="margin-top:2cqw">Every page as one row: title, category, prompt text, source link and a thumbnail I can see at a glance. No accounts, no paid tools, nothing hidden behind a paywall touched.</p>
+  </div>
+  <span class="num">03</span>
+</section>
+
+<section class="slide" aria-label="How it works" style="align-content:center">
+  <div>
+    <p class="eyebrow">How it works</p>
+    <h2>Sitemap in, spreadsheet out.</h2>
+    <div class="flow">
+      <div class="step"><b>1. Sitemap</b><p>Read each site's sitemap.xml to list every page. Skip filter URLs that repeat content.</p></div>
+      <div class="step"><b>2. Each page</b><p>Pull title, description, category, prompt and image from page tags and JSON-LD.</p></div>
+      <div class="step"><b>3. Retry</b><p>Failed pages are logged and re-run with --retry-failed, then merged back in.</p></div>
+      <div class="step"><b>4. Output</b><p>data.json, data.csv, an Excel file, a thumbnails folder and a local search page.</p></div>
+    </div>
+    <p class="src">Python standard library only: one small script per site.</p>
+  </div>
+  <span class="num">04</span>
+</section>
+
+<section class="slide two" aria-label="The sites">
+  <div>
+    <p class="eyebrow">The sites</p>
+    <h2>3,379 pages from seven libraries.</h2>
+    <p class="muted" style="margin-top:1.6cqw">Each library got its own scraper, because each one structures its pages differently.</p>
+  </div>
+  <div>
+    <div class="bars" role="img" aria-label="Pages scraped per site: LaunchSrc 1,019; Meez 926; Motion on Sites 623; Jiro 266; websiteprompts.ai 253; websiteprompts.com 174; Nightmarquee 118.">
+      <div class="bar"><span>LaunchSrc</span><i style="width:100%"></i><span>1,019</span></div>
+      <div class="bar"><span>Meez</span><i style="width:90.9%"></i><span>926</span></div>
+      <div class="bar"><span>Motion on Sites</span><i style="width:61.1%"></i><span>623</span></div>
+      <div class="bar"><span>Jiro</span><i style="width:26.1%"></i><span>266</span></div>
+      <div class="bar"><span>websiteprompts.ai</span><i style="width:24.8%"></i><span>253</span></div>
+      <div class="bar"><span>websiteprompts.com</span><i style="width:17.1%"></i><span>174</span></div>
+      <div class="bar"><span>Nightmarquee</span><i style="width:11.6%"></i><span>118</span></div>
+    </div>
+    <p class="src">Source: row counts in each site's data.json from my scraper runs, Dec 2026.</p>
+  </div>
+  <span class="num">05</span>
+</section>
+
+<section class="slide two" aria-label="Decisions">
+  <div>
+    <p class="eyebrow">Decisions</p>
+    <h2>Scrape what's public. Nothing more.</h2>
+  </div>
+  <ul class="clean">
+    <li><b>No paywall bypass.</b> Meez shows full prompts only on free pages; premium ones are saved as a teaser and marked that way.</li>
+    <li><b>Polite by default.</b> One request at a time, with a clear user agent, and retries with a pause instead of hammering.</li>
+    <li><b>Skip duplicates.</b> Filtered and sorted URLs that repeat the same content are left out of the sitemap list.</li>
+    <li><b>Re-runnable.</b> Failed pages can be re-run and merged back, and saved thumbnails are reused where possible.</li>
+  </ul>
+  <span class="num">06</span>
+</section>
+
+<section class="slide result" aria-label="Result">
+  <img class="art" src="result.jpg" alt="Painted illustration: the same woman now sits at a café table turning pages of one thick green binder, her empty basket under the chair.">
+  <div class="txt">
+    <p class="eyebrow">The result</p>
+    <h2>One binder instead of seven shops.</h2>
+    <div class="stats" style="grid-template-columns:1fr 1fr">
+      <div class="stat"><b>3,379</b><p>pages saved</p></div>
+      <div class="stat"><b>7</b><p>libraries in one place</p></div>
+    </div>
+    <p>Searchable in a local viewer with thumbnails and category filters, and exportable to Excel.</p>
+  </div>
+  <span class="num">07</span>
+</section>
+
+<section class="slide" aria-label="What's next" style="align-content:center">
+  <div>
+    <p class="eyebrow">What's next</p>
+    <h2>More libraries, one search.</h2>
+    <div class="chips">
+      <span class="chip">LaunchSrc</span><span class="chip">Meez</span><span class="chip">Motion on Sites</span><span class="chip">Jiro</span>
+      <span class="chip">websiteprompts.ai</span><span class="chip">websiteprompts.com</span><span class="chip">Nightmarquee</span>
+      <span class="chip next">+ Inside Website Club (next)</span>
+    </div>
+    <ul class="clean" style="width:70%">
+      <li>Add Inside Website Club as the eighth library.</li>
+      <li>Merge all seven sheets into one table with a shared category list.</li>
+      <li>Re-run on a schedule so new prompts show up on their own.</li>
+    </ul>
+  </div>
+  <span class="num">08</span>
+</section>
+
+<section class="slide two" aria-label="Role and tools">
+  <div>
+    <p class="eyebrow">Role &amp; tools</p>
+    <h2>Built solo, with Claude Code.</h2>
+  </div>
+  <div class="stats" style="grid-template-columns:1fr; gap:2cqw; margin:0">
+    <div class="stat"><p><b style="font-size:2.4cqw">Builder</b>Scoped it, wrote and ran the scrapers, checked the data.</p></div>
+    <div class="stat"><p><b style="font-size:2.4cqw">Python · Claude Code</b>Standard library only, no paid APIs.</p></div>
+  </div>
+  <span class="num">09</span>
+</section>
+
+<a class="pdf" href="design-prompt-scraper.pdf" download>Download PDF</a>
+</body>
+</html>
